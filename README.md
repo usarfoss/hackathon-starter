@@ -71,7 +71,7 @@ I also tried to make it as **generic** and **reusable** as possible to cover mos
 
 - Login
   - **Local Authentication** Sign in with Email and Password, Passwordless
-  - **OAuth 2.0 Authentication:** Sign in with Google, Facebook, X (Twitter), Twitch, Github, Discord
+  - **OAuth 2.0 Authentication:** Sign in with Google, Facebook, X (Twitter), Twitch, Github, Discord, Microsoft
   - **OpenID Connect:** Sign in with LinkedIn
 - **User Profile and Account Management**
   - Gravatar
@@ -156,7 +156,7 @@ _What to get and configure:_
 - reCAPTCHA
   - For contact form submission, but you can skip it during your development
 - OAuth for social logins (Sign in with / Login with)
-  - Depending on your application need, obtain keys from Google, Facebook, X (Twitter), LinkedIn, Twitch, GitHub. You don't have to obtain valid keys for any provider that you don't need. Just remove the buttons and links in the login and account pug views before your demo.
+  - Depending on your application need, obtain keys from Google, Facebook, X (Twitter), LinkedIn, Twitch, GitHub, Microsoft. You don't have to obtain valid keys for any provider that you don't need. Just remove the buttons and links in the login and account pug views before your demo.
 - API keys for service providers that you need in the API Examples if you are planning to use them.
 
 - MongoDB Atlas
@@ -323,6 +323,25 @@ Obtain SMTP credentials from a provider for transactional emails. Set the SMTP_U
 - Copy and paste _API Key_ and _Secret Key_ keys into `.env` file
 - _API Key_ is your **clientID**
 - _Secret Key_ is your **clientSecret**
+
+<hr>
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" height="50">
+
+- Go to <a href="https://portal.azure.com/" target="_blank">Azure Portal</a>
+- Sign in with your Microsoft account or create a new one
+- Navigate to **Azure Active Directory** > **App registrations**
+- Click **+ New registration**
+- Enter your application name
+- For **Supported account types**, select **Accounts in any organizational directory and personal Microsoft accounts**
+- For **Redirect URI**, select **Web** and enter your BASE_URL value followed by `/auth/microsoft/callback` (i.e. `http://localhost:8080/auth/microsoft/callback`)
+- Click **Register**
+- Copy the **Application (client) ID** and paste it into your `.env` file as `MICROSOFT_CLIENT_ID`
+- Click on **Certificates & secrets** in the left sidebar
+- Under **Client secrets**, click **+ New client secret**
+- Add a description and select an expiration period
+- Click **Add** and copy the **Value** (not the Secret ID) immediately and paste it into your `.env` file as `MICROSOFT_CLIENT_SECRET`
+- **Important:** The client secret value will only be shown once, so make sure to copy it immediately
 
 <hr>
 
