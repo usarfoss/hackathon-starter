@@ -41,6 +41,12 @@ const userSchema = new mongoose.Schema(
       website: String,
       picture: String,
     },
+
+    profilePictures: [{
+      source: { type: String, required: true }, // 'gravatar', 'facebook', 'google', etc.
+      url: { type: String, required: true },
+      isSelected: { type: Boolean, default: false }
+    }],
   },
   { timestamps: true },
 );
@@ -61,6 +67,28 @@ userSchema.virtual('isEmailVerificationExpired').get(function checkEmailVerifica
 
 userSchema.virtual('isLoginExpired').get(function checkLoginTokenExpiration() {
   return Date.now() > this.loginExpires;
+});
+
+// Middleware to ensure gravatar is always available
+userSchema.pre('save', function ensureGravatar(next) {
+  // Ensure gravatar is always available as an option
+  const hasGravatar = this.profilePictures.some(pic => pic.source === 'gravatar');
+  
+  if (!hasGravatar) {
+    const gravatarUrl = this.gravatar();
+    this.profilePictures.push({
+      source: 'gravatar',
+      url: gravatarUrl,
+      isSelected: this.profilePictures.length === 0 || !this.profile.picture
+    });
+    
+    // If no picture is set, use gravatar
+    if (!this.profile.picture) {
+      this.profile.picture = gravatarUrl;
+    }
+  }
+  
+  next();
 });
 
 // Middleware to clear expired tokens on save
@@ -133,6 +161,50 @@ userSchema.statics.hashIP = function hashIP(ip) {
 // Helper methods for token generation
 userSchema.statics.generateToken = function generateToken() {
   return crypto.randomBytes(32).toString('hex');
+};
+
+// Helper method for managing profile pictures
+userSchema.methods.addProfilePicture = function addProfilePicture(source, url) {
+  // Remove existing picture from same source
+  this.profilePictures = this.profilePictures.filter(pic => pic.source !== source);
+  
+  // Add new picture
+  this.profilePictures.push({ source, url, isSelected: false });
+  
+  // If this is the first picture or no picture is selected, make it the selected one
+  if (this.profilePictures.length === 1 || !this.profilePictures.some(pic => pic.isSelected)) {
+    this.profilePictures[this.profilePictures.length - 1].isSelected = true;
+    this.profile.picture = url;
+  }
+};
+
+userSchema.methods.selectProfilePicture = function selectProfilePicture(source) {
+  // Deselect all pictures
+  this.profilePictures.forEach(pic => { pic.isSelected = false; });
+  
+  // Select the specified picture
+  const selectedPic = this.profilePictures.find(pic => pic.source === source);
+  if (selectedPic) {
+    selectedPic.isSelected = true;
+    this.profile.picture = selectedPic.url;
+    return true;
+  }
+  return false;
+};
+
+userSchema.methods.removeProfilePicture = function removeProfilePicture(source) {
+  const wasSelected = this.profilePictures.find(pic => pic.source === source && pic.isSelected);
+  this.profilePictures = this.profilePictures.filter(pic => pic.source !== source);
+  
+  // If the removed picture was selected, select another one or fallback to gravatar
+  if (wasSelected) {
+    if (this.profilePictures.length > 0) {
+      this.profilePictures[0].isSelected = true;
+      this.profile.picture = this.profilePictures[0].url;
+    } else {
+      this.profile.picture = this.gravatar();
+    }
+  }
 };
 
 // Helper methods for token verification

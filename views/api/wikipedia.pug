@@ -1,0 +1,47 @@
+extends ../layout
+
+block content
+  .pb-2.mt-2.mb-4.border-bottom
+    h3 Wikipedia API
+    p.lead Search and retrieve information from Wikipedia
+
+  .row
+    .col-md-12
+      form(method='GET', action='/api/wikipedia')
+        .input-group.mb-3
+          input.form-control(type='text', name='search', placeholder='Search Wikipedia...', value=searchTerm)
+          button.btn.btn-primary(type='submit') Search
+
+  if summary
+    .row
+      .col-md-12
+        .card.mb-4
+          .card-header
+            h4= summary.title
+          .card-body
+            .row
+              if summary.thumbnail
+                .col-md-3
+                  img.img-fluid.rounded(src=summary.thumbnail.source, alt=summary.title)
+              .col-md-9
+                p= summary.extract
+                if summary.content_urls && summary.content_urls.desktop
+                  a.btn.btn-outline-primary(href=summary.content_urls.desktop.page, target='_blank') Read Full Article
+
+  if searchResults && searchResults.length > 0
+    .row
+      .col-md-12
+        h4 Search Results
+        .list-group
+          each result in searchResults
+            .list-group-item
+              .d-flex.w-100.justify-content-between
+                h5.mb-1= result.title
+                small= result.key
+              p.mb-1= result.excerpt
+              if result.thumbnail
+                img.img-thumbnail(src=result.thumbnail.url, alt=result.title, style='max-width: 100px; height: auto;')
+  else if searchTerm
+    .row
+      .col-md-12
+        .alert.alert-info No results found for "#{searchTerm}"

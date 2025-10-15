@@ -4,11 +4,16 @@ const cheerio = require('cheerio');
 const { LastFmNode } = require('lastfm');
 const multer = require('multer');
 const { OAuth } = require('oauth');
-// Disable eslint rule for @octakit/rest until the following github issue is resolved
-// github npm package bug: https://github.com/octokit/rest.js/issues/446
-// eslint-disable-next-line import/no-unresolved
-const { Octokit } = require('@octokit/rest');
-const stripe = require('stripe')(process.env.STRIPE_SKEY);
+// Using dynamic import for @octokit/rest due to ESM compatibility
+let OctokitClass;
+const getOctokit = async () => {
+  if (!OctokitClass) {
+    const { Octokit } = await import('@octokit/rest');
+    OctokitClass = Octokit;
+  }
+  return OctokitClass;
+};
+const stripe = process.env.STRIPE_SKEY ? require('stripe')(process.env.STRIPE_SKEY) : null;
 const twilioClient = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_TOKEN);
 const googledrive = require('@googleapis/drive');
 const googlesheets = require('@googleapis/sheets');
@@ -168,6 +173,7 @@ exports.getGithub = async (req, res, next) => {
   let userInfo;
   let userRepos;
   let userEvents;
+  const Octokit = await getOctokit();
   if (githubToken) {
     github = new Octokit({
       auth: req.user.tokens.find((token) => token.kind === 'github').accessToken,
@@ -481,6 +487,10 @@ exports.getStripe = (req, res) => {
  * Make a payment.
  */
 exports.postStripe = (req, res) => {
+  if (!stripe) {
+    req.flash('errors', { msg: 'Stripe API key not configured.' });
+    return res.redirect('/api/stripe');
+  }
   const { stripeToken, stripeEmail } = req.body;
   stripe.charges.create(
     {
@@ -1438,6 +1448,40 @@ exports.getTrakt = async (req, res, next) => {
       trending,
       trendingTop,
       trendingTopTrailer: trendingTop && trendingTop.trailerEmbed,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/wikipedia
+ * Wikipedia API example.
+ */
+exports.getWikipedia = async (req, res, next) => {
+  const searchTerm = req.query.search || 'Node.js';
+  
+  try {
+    // Search for articles
+    const searchResponse = await fetch(`https://en.wikipedia.org/api/rest_v1/page/search/${encodeURIComponent(searchTerm)}?limit=5`);
+    if (!searchResponse.ok) throw new Error('Wikipedia search failed');
+    const searchResults = await searchResponse.json();
+    
+    // Get summary for the first result if available
+    let summary = null;
+    if (searchResults.pages && searchResults.pages.length > 0) {
+      const firstResult = searchResults.pages[0];
+      const summaryResponse = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(firstResult.key)}`);
+      if (summaryResponse.ok) {
+        summary = await summaryResponse.json();
+      }
+    }
+    
+    res.render('api/wikipedia', {
+      title: 'Wikipedia API',
+      searchTerm,
+      searchResults: searchResults.pages || [],
+      summary
     });
   } catch (error) {
     next(error);
