@@ -216,6 +216,78 @@ passport.use(
 );
 
 /**
+ * Sign in with Microsoft using OpenID Connect (Azure AD v2 common endpoint).
+ */
+passport.use(
+  'microsoft',
+  new OpenIDConnectStrategy(
+    {
+      issuer: 'https://login.microsoftonline.com/common/v2.0',
+      authorizationURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+      tokenURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+      userInfoURL: 'https://graph.microsoft.com/oidc/userinfo',
+      clientID: process.env.MICROSOFT_CLIENT_ID,
+      clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+      callbackURL: `${process.env.BASE_URL}/auth/microsoft/callback`,
+      scope: ['openid', 'profile', 'email'],
+      passReqToCallback: true,
+    },
+    async (req, issuer, profile, params, done) => {
+      try {
+        if (!profile || !profile.id) {
+          return done(null, false, { message: 'No profile information received.' });
+        }
+
+        if (req.user) {
+          const existingUser = await User.findOne({ microsoft: { $eq: profile.id } });
+          if (existingUser && existingUser.id !== req.user.id) {
+            req.flash('errors', {
+              msg: 'There is another account in our system linked to your Microsoft account. Please delete the duplicate account before linking Microsoft to your current account.',
+            });
+            if (req.session) req.session.returnTo = undefined;
+            return done(null, req.user);
+          }
+          const user = await User.findById(req.user.id);
+          user.microsoft = profile.id;
+          user.tokens.push({ kind: 'microsoft', accessToken: null });
+          user.profile.name = user.profile.name || profile.displayName || (profile.name ? profile.name.givenName + ' ' + profile.name.familyName : undefined);
+          user.profile.picture = user.profile.picture || (profile.photos ? profile.photos[0] : undefined);
+          await user.save();
+          req.flash('info', { msg: 'Microsoft account has been linked.' });
+          return done(null, user);
+        }
+
+        const existingUser = await User.findOne({ microsoft: { $eq: profile.id } });
+        if (existingUser) {
+          return done(null, existingUser);
+        }
+
+        const email = profile.emails && profile.emails[0] && profile.emails[0].value ? profile.emails[0].value : undefined;
+        const normalizedEmail = email ? validator.normalizeEmail(email, { gmail_remove_dots: false }) : undefined;
+        const existingEmailUser = await User.findOne({ email: { $eq: normalizedEmail } });
+        if (existingEmailUser) {
+          req.flash('errors', {
+            msg: 'Unable to sign in with Microsoft at this time. If you have an existing account in our system, please sign in by email and link your account to Microsoft in your user profile settings.',
+          });
+          return done(null, false);
+        }
+
+        const user = new User();
+        user.microsoft = profile.id;
+        user.tokens.push({ kind: 'microsoft', accessToken: null });
+        user.email = normalizedEmail;
+        user.profile.name = profile.displayName || (profile.name ? profile.name.givenName + ' ' + profile.name.familyName : '');
+        user.profile.picture = profile.photos ? profile.photos[0] : '';
+        await user.save();
+        return done(null, user);
+      } catch (err) {
+        return done(err);
+      }
+    },
+  ),
+);
+
+/**
  * Sign in with GitHub.
  */
 passport.use(
