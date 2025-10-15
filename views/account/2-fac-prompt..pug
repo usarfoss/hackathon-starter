@@ -1,0 +1,23 @@
+extends ../layout
+
+block content
+  .container
+    .row.justify-content-center
+      .col-md-6
+        .card
+          .card-header
+            h5.card-title Two-Factor Authentication Required
+          .card-body
+            p Please enter the verification code from your authenticator app for #{email}.
+
+            if messages.errors
+              .alert.alert-danger
+                for error in messages.errors
+                  div= error.msg
+
+            form(method='POST' action='/login/2fa/verify')
+              .form-group
+                label(for='token') Verification Code:
+                input.form-control(type='text' name='token' placeholder='000000' required)
+              button.btn.btn-primary(type='submit') Verify
+              a.btn.btn-link(href='/login') Back to Login
