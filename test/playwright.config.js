@@ -38,6 +38,15 @@ module.exports = defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'setup',
+      testMatch: /auth-setup\.js/,
+    },
+    {
+      name: 'authenticated',
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'] },
+    }
   ],
   webServer: {
     command: 'node ./helpers/start-with-memory-db.js',
