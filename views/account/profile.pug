@@ -48,6 +48,20 @@ block content
       label.col-md-3.col-form-label.font-weight-bold.text-right Profile Picture
       .col-sm-4.mb-2
         img.profile(src=user.profile.picture ? user.profile.picture : user.gravatar(), width='100', height='100')
+        if user.profilePictures && user.profilePictures.length > 1
+          .mt-3
+            p.small Change your profile picture:
+            form(action='/account/picture', method='POST')
+              input(type='hidden', name='_csrf', value=_csrf)
+              .row
+                each picture in user.profilePictures
+                  .col-md-6.mb-2
+                    .form-check
+                      input.form-check-input(type='radio', name='pictureSource', value=picture.source, checked=picture.isSelected, id=`pic-${picture.source}`)
+                      label.form-check-label(for=`pic-${picture.source}`)
+                        img.me-2(src=picture.url, width='40', height='40', style='border-radius: 50%;')
+                        = picture.source.charAt(0).toUpperCase() + picture.source.slice(1)
+              button.btn.btn-sm.btn-outline-primary.mt-2(type='submit') Update Picture
     .form-group
       .offset-sm-3.col-md-7.pl-2
         button.btn.btn.btn-primary(type='submit')
@@ -126,6 +140,11 @@ block content
         p.mb-1: a.text-danger(href='/account/unlink/linkedin') Unlink your LinkedIn account
       else
         p.mb-1: a(href='/auth/linkedin') Link your LinkedIn account
+    .offset-sm-3.col-md-7.pl-2
+      if user.microsoft
+        p.mb-1: a.text-danger(href='/account/unlink/microsoft') Unlink your Microsoft account
+      else
+        p.mb-1: a(href='/auth/microsoft') Link your Microsoft account
     .offset-sm-3.col-md-7.pl-2
       if user.quickbooks
         p.mb-1: a.text-danger(href='/account/unlink/quickbooks') Unlink your QuickBooks account

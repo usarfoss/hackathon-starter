@@ -11,8 +11,14 @@ const { ChatTogetherAI } = require('@langchain/community/chat_models/togetherai'
 const { HumanMessage } = require('@langchain/core/messages');
 const { CacheBackedEmbeddings } = require('langchain/embeddings/cache_backed');
 const { MongoClient } = require('mongodb');
-// eslint-disable-next-line import/extensions
-const pdfjsLib = require('pdfjs-dist/legacy/build/pdf.mjs');
+// Using dynamic import for pdfjs-dist due to ESM compatibility
+let pdfjsLib;
+const getPdfjsLib = async () => {
+  if (!pdfjsLib) {
+    pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  }
+  return pdfjsLib;
+};
 
 /**
  * GET /ai
@@ -243,8 +249,9 @@ exports.postRagIngest = async (req, res) => {
 
       // Process the PDF file
       try {
+        const pdfjs = await getPdfjsLib();
         const loader = new PDFLoader(filePath, {
-          pdfjs: () => Promise.resolve(pdfjsLib),
+          pdfjs: () => Promise.resolve(pdfjs),
         });
         const docs = await loader.load();
         // Split the document into chunks

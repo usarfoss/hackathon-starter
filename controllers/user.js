@@ -329,6 +329,28 @@ exports.postUpdateProfile = async (req, res, next) => {
 };
 
 /**
+ * POST /account/picture
+ * Update selected profile picture.
+ */
+exports.postUpdatePicture = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    const { pictureSource } = req.body;
+    
+    if (user.selectProfilePicture(pictureSource)) {
+      await user.save();
+      req.flash('success', { msg: 'Profile picture has been updated.' });
+    } else {
+      req.flash('errors', { msg: 'Invalid profile picture selection.' });
+    }
+    
+    res.redirect('/account');
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
  * POST /account/password
  * Update current password.
  */
@@ -393,6 +415,10 @@ exports.getOauthUnlink = async (req, res, next) => {
       return res.redirect('/account');
     }
     user.tokens = tokensWithoutProviderToUnlink;
+    
+    // Remove profile picture from the unlinked provider
+    user.removeProfilePicture(provider.toLowerCase());
+    
     await user.save();
     req.flash('info', {
       msg: `${provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase()} account has been unlinked.`,

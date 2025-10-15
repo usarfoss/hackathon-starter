@@ -175,7 +175,7 @@ passport.use(
           user.facebook = profile.id;
           user.profile.name = user.profile.name || `${profile.name.givenName} ${profile.name.familyName}`;
           user.profile.gender = user.profile.gender || profile._json.gender;
-          user.profile.picture = user.profile.picture || `https://graph.facebook.com/${profile.id}/picture?type=large`;
+          user.addProfilePicture('facebook', `https://graph.facebook.com/${profile.id}/picture?type=large`);
           await user.save();
           req.flash('info', { msg: 'Facebook account has been linked.' });
           return done(null, user);
@@ -204,8 +204,8 @@ passport.use(
         await saveOAuth2UserTokens(req, accessToken, null, params.expires_in, null, 'facebook');
         user.profile.name = `${profile.name.givenName} ${profile.name.familyName}`;
         user.profile.gender = profile._json.gender;
-        user.profile.picture = `https://graph.facebook.com/${profile.id}/picture?type=large`;
         user.profile.location = profile._json.location ? profile._json.location.name : '';
+        user.addProfilePicture('facebook', `https://graph.facebook.com/${profile.id}/picture?type=large`);
         await user.save();
         return done(null, user);
       } catch (err) {
@@ -245,9 +245,11 @@ passport.use(
           const user = await saveOAuth2UserTokens(req, accessToken, null, null, null, 'github');
           user.github = profile.id;
           user.profile.name = user.profile.name || profile.displayName;
-          user.profile.picture = user.profile.picture || profile._json.avatar_url;
           user.profile.location = user.profile.location || profile._json.location;
           user.profile.website = user.profile.website || profile._json.blog;
+          if (profile._json.avatar_url) {
+            user.addProfilePicture('github', profile._json.avatar_url);
+          }
           await user.save();
           req.flash('info', { msg: 'GitHub account has been linked.' });
           return done(null, user);
@@ -282,9 +284,11 @@ passport.use(
         req.user = user;
         await saveOAuth2UserTokens(req, accessToken, null, null, null, 'github');
         user.profile.name = profile.displayName;
-        user.profile.picture = profile._json.avatar_url;
         user.profile.location = profile._json.location;
         user.profile.website = profile._json.blog;
+        if (profile._json.avatar_url) {
+          user.addProfilePicture('github', profile._json.avatar_url);
+        }
         await user.save();
         return done(null, user);
       } catch (err) {
@@ -322,7 +326,9 @@ passport.use(
           user.tokens.push({ kind: 'x', accessToken, tokenSecret });
           user.profile.name = user.profile.name || profile.displayName;
           user.profile.location = user.profile.location || profile._json.location;
-          user.profile.picture = user.profile.picture || profile._json.profile_image_url_https;
+          if (profile._json.profile_image_url_https) {
+            user.addProfilePicture('x', profile._json.profile_image_url_https);
+          }
           await user.save();
           req.flash('info', { msg: 'X account has been linked.' });
           return done(null, user);
@@ -340,7 +346,9 @@ passport.use(
         user.tokens.push({ kind: 'x', accessToken, tokenSecret });
         user.profile.name = profile.displayName;
         user.profile.location = profile._json.location;
-        user.profile.picture = profile._json.profile_image_url_https;
+        if (profile._json.profile_image_url_https) {
+          user.addProfilePicture('x', profile._json.profile_image_url_https);
+        }
         await user.save();
         return done(null, user);
       } catch (err) {
@@ -381,7 +389,9 @@ const googleStrategyConfig = new GoogleStrategy(
         user.google = profile.id;
         user.profile.name = user.profile.name || profile.displayName;
         user.profile.gender = user.profile.gender || profile._json.gender;
-        user.profile.picture = user.profile.picture || profile._json.picture;
+        if (profile._json.picture) {
+          user.addProfilePicture('google', profile._json.picture);
+        }
         await user.save();
         req.flash('info', { msg: 'Google account has been linked.' });
         return done(null, user);
@@ -408,7 +418,9 @@ const googleStrategyConfig = new GoogleStrategy(
       await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'google');
       user.profile.name = profile.displayName;
       user.profile.gender = profile._json.gender;
-      user.profile.picture = profile._json.picture;
+      if (profile._json.picture) {
+        user.addProfilePicture('google', profile._json.picture);
+      }
       await user.save();
       return done(null, user);
     } catch (err) {
@@ -458,7 +470,9 @@ passport.use(
           user.linkedin = profile.id;
           user.tokens.push({ kind: 'linkedin', accessToken: null }); // null for now since passport-openidconnect isn't returning it yet; will update when it supports it
           user.profile.name = user.profile.name || profile.displayName;
-          user.profile.picture = user.profile.picture || profile.photos;
+          if (profile.photos) {
+            user.addProfilePicture('linkedin', profile.photos);
+          }
           await user.save();
           req.flash('info', { msg: 'LinkedIn account has been linked.' });
           return done(null, user);
@@ -483,7 +497,9 @@ passport.use(
         user.tokens.push({ kind: 'linkedin', accessToken: null });
         user.email = normalizedEmail;
         user.profile.name = profile.displayName;
-        user.profile.picture = profile.photos || '';
+        if (profile.photos) {
+          user.addProfilePicture('linkedin', profile.photos);
+        }
         await user.save();
         return done(null, user);
       } catch (err) {
@@ -521,7 +537,9 @@ const twitchStrategyConfig = new TwitchStrategy(
         const user = await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'twitch');
         user.twitch = profile.id;
         user.profile.name = user.profile.name || profile.displayName;
-        user.profile.picture = user.profile.picture || profile.profile_image_url;
+        if (profile.profile_image_url) {
+          user.addProfilePicture('twitch', profile.profile_image_url);
+        }
         await user.save();
         req.flash('info', { msg: 'Twitch account has been linked.' });
         return done(null, user);
@@ -548,7 +566,9 @@ const twitchStrategyConfig = new TwitchStrategy(
       await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'twitch');
       user.profile.name = profile.display_name;
       user.profile.email = profile.email;
-      user.profile.picture = profile.profile_image_url;
+      if (profile.profile_image_url) {
+        user.addProfilePicture('twitch', profile.profile_image_url);
+      }
       await user.save();
       return done(null, user);
     } catch (err) {
@@ -665,7 +685,9 @@ passport.use(
             const data = await response.json();
             const profileData = data.response.players[0];
             user.profile.name = user.profile.name || profileData.personaname;
-            user.profile.picture = user.profile.picture || profileData.avatarmedium;
+            if (profileData.avatarmedium) {
+              user.addProfilePicture('steam', profileData.avatarmedium);
+            }
             await user.save();
             return done(null, user);
           } catch (err) {
@@ -686,7 +708,9 @@ passport.use(
             user.email = `${steamId}@steam.com`; // steam does not disclose emails, prevent duplicate keys
             user.tokens.push({ kind: 'steam', accessToken: steamId });
             user.profile.name = profileData.personaname;
-            user.profile.picture = profileData.avatarmedium;
+            if (profileData.avatarmedium) {
+              user.addProfilePicture('steam', profileData.avatarmedium);
+            }
             await user.save();
             return done(null, user);
           } catch (err) {
@@ -809,7 +833,9 @@ const discordStrategyConfig = new OAuth2Strategy(
         const user = await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'discord');
         user.discord = discordProfile.id;
         user.profile.name = user.profile.name || discordProfile.username;
-        user.profile.picture = user.profile.picture || (discordProfile.avatar ? `https://cdn.discordapp.com/avatars/${discordProfile.id}/${discordProfile.avatar}.png` : undefined);
+        if (discordProfile.avatar) {
+          user.addProfilePicture('discord', `https://cdn.discordapp.com/avatars/${discordProfile.id}/${discordProfile.avatar}.png`);
+        }
         await user.save();
         req.flash('info', { msg: 'Discord account has been linked.' });
         return done(null, user);
@@ -835,7 +861,9 @@ const discordStrategyConfig = new OAuth2Strategy(
       req.user = user;
       await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'discord');
       user.profile.name = discordProfile.username;
-      user.profile.picture = discordProfile.avatar ? `https://cdn.discordapp.com/avatars/${discordProfile.id}/${discordProfile.avatar}.png` : undefined;
+      if (discordProfile.avatar) {
+        user.addProfilePicture('discord', `https://cdn.discordapp.com/avatars/${discordProfile.id}/${discordProfile.avatar}.png`);
+      }
       await user.save();
       return done(null, user);
     } catch (err) {
@@ -845,6 +873,79 @@ const discordStrategyConfig = new OAuth2Strategy(
 );
 passport.use('discord', discordStrategyConfig);
 refresh.use('discord', discordStrategyConfig);
+
+/**
+ * Sign in with Microsoft using OAuth2Strategy.
+ */
+const microsoftStrategyConfig = new OAuth2Strategy(
+  {
+    authorizationURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    tokenURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    clientID: process.env.MICROSOFT_CLIENT_ID,
+    clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+    callbackURL: `${process.env.BASE_URL}/auth/microsoft/callback`,
+    scope: ['openid', 'profile', 'email'].join(' '),
+    state: generateState(),
+    passReqToCallback: true,
+  },
+  async (req, accessToken, refreshToken, params, profile, done) => {
+    try {
+      // Fetch Microsoft profile using accessToken
+      const response = await fetch('https://graph.microsoft.com/v1.0/me', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      if (!response.ok) {
+        return done(new Error('Failed to fetch Microsoft profile'));
+      }
+      const microsoftProfile = await response.json();
+      if (req.user) {
+        const existingUser = await User.findOne({ microsoft: { $eq: microsoftProfile.id } });
+        if (existingUser && existingUser.id !== req.user.id) {
+          req.flash('errors', {
+            msg: 'There is another account in our system linked to your Microsoft account. Please delete the duplicate account before linking Microsoft to your current account.',
+          });
+          if (req.session) req.session.returnTo = undefined;
+          return done(null, req.user);
+        }
+        const user = await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'microsoft');
+        user.microsoft = microsoftProfile.id;
+        user.profile.name = user.profile.name || microsoftProfile.displayName;
+        await user.save();
+        req.flash('info', { msg: 'Microsoft account has been linked.' });
+        return done(null, user);
+      }
+      const existingUser = await User.findOne({ microsoft: { $eq: microsoftProfile.id } });
+      if (existingUser) {
+        return done(null, existingUser);
+      }
+      const emailFromProvider = microsoftProfile.mail || microsoftProfile.userPrincipalName;
+      const normalizedEmail = emailFromProvider ? validator.normalizeEmail(emailFromProvider, { gmail_remove_dots: false }) : undefined;
+      const existingEmailUser = await User.findOne({
+        email: { $eq: normalizedEmail },
+      });
+      if (existingEmailUser) {
+        req.flash('errors', {
+          msg: `Unable to sign in with Microsoft at this time. If you have an existing account in our system, please sign in by email and link your account to Microsoft in your user profile settings.`,
+        });
+        return done(null, false);
+      }
+      const user = new User();
+      user.email = normalizedEmail;
+      user.microsoft = microsoftProfile.id;
+      req.user = user;
+      await saveOAuth2UserTokens(req, accessToken, refreshToken, params.expires_in, null, 'microsoft');
+      user.profile.name = microsoftProfile.displayName;
+      await user.save();
+      return done(null, user);
+    } catch (err) {
+      return done(err);
+    }
+  },
+);
+passport.use('microsoft', microsoftStrategyConfig);
+refresh.use('microsoft', microsoftStrategyConfig);
 
 /**
  * Login Required middleware.

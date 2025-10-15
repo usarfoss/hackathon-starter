@@ -71,7 +71,7 @@ I also tried to make it as **generic** and **reusable** as possible to cover mos
 
 - Login
   - **Local Authentication** Sign in with Email and Password, Passwordless
-  - **OAuth 2.0 Authentication:** Sign in with Google, Facebook, X (Twitter), Twitch, Github, Discord
+  - **OAuth 2.0 Authentication:** Sign in with Google, Facebook, X (Twitter), Twitch, Github, Discord, Microsoft
   - **OpenID Connect:** Sign in with LinkedIn
 - **User Profile and Account Management**
   - Gravatar
@@ -90,7 +90,7 @@ I also tried to make it as **generic** and **reusable** as possible to cover mos
   - Support for a range of foundational and embedding models (DeepSeek, Llama, Mistral, Sentence Transformers, etc.) via LangChain, Together.AI, and Hugging Face
 - **API Examples**
   - **Backoffice:** Lob (USPS Mail), Paypal, Quickbooks, Stripe, Twilio (text messaging)
-  - **Data, Media & Entertainment:** Alpha Vantage (stocks and finance info) with ChartJS, Github, Foursquare, Last.fm, New York Times, PubChem (chemical information), Trakt.tv (movies/TV), Twitch, Tumblr (OAuth 1.0a example), Web Scraping
+  - **Data, Media & Entertainment:** Alpha Vantage (stocks and finance info) with ChartJS, Github, Foursquare, Last.fm, New York Times, PubChem (chemical information), Trakt.tv (movies/TV), Twitch, Tumblr (OAuth 1.0a example), Web Scraping, Wikipedia
   - **Maps and Location:** Google Maps, HERE Maps
   - **Productivity:** Google Drive, Google Sheets
 
@@ -156,7 +156,7 @@ _What to get and configure:_
 - reCAPTCHA
   - For contact form submission, but you can skip it during your development
 - OAuth for social logins (Sign in with / Login with)
-  - Depending on your application need, obtain keys from Google, Facebook, X (Twitter), LinkedIn, Twitch, GitHub. You don't have to obtain valid keys for any provider that you don't need. Just remove the buttons and links in the login and account pug views before your demo.
+  - Depending on your application need, obtain keys from Google, Facebook, X (Twitter), LinkedIn, Twitch, GitHub, Microsoft. You don't have to obtain valid keys for any provider that you don't need. Just remove the buttons and links in the login and account pug views before your demo.
 - API keys for service providers that you need in the API Examples if you are planning to use them.
 
 - MongoDB Atlas
@@ -326,6 +326,25 @@ Obtain SMTP credentials from a provider for transactional emails. Set the SMTP_U
 
 <hr>
 
+<img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" height="50">
+
+- Go to <a href="https://portal.azure.com/" target="_blank">Azure Portal</a>
+- Sign in with your Microsoft account or create a new one
+- Navigate to **Azure Active Directory** > **App registrations**
+- Click **+ New registration**
+- Enter your application name
+- For **Supported account types**, select **Accounts in any organizational directory and personal Microsoft accounts**
+- For **Redirect URI**, select **Web** and enter your BASE_URL value followed by `/auth/microsoft/callback` (i.e. `http://localhost:8080/auth/microsoft/callback`)
+- Click **Register**
+- Copy the **Application (client) ID** and paste it into your `.env` file as `MICROSOFT_CLIENT_ID`
+- Click on **Certificates & secrets** in the left sidebar
+- Under **Client secrets**, click **+ New client secret**
+- Add a description and select an expiration period
+- Click **Add** and copy the **Value** (not the Secret ID) immediately and paste it into your `.env` file as `MICROSOFT_CLIENT_SECRET`
+- **Important:** The client secret value will only be shown once, so make sure to copy it immediately
+
+<hr>
+
 <img src="https://s3-us-west-2.amazonaws.com/public.lob.com/dashboard/navbar/lob-logo.svg" height="50">
 
 - Visit <a href="https://dashboard.lob.com/register" target="_blank">Lob Dashboard</a>
@@ -456,6 +475,19 @@ The OpenAI moderation API for checking harmful inputs is free to use as long as 
 - Check the box **Allow this application to be used to Sign in with X**
 - Click **Update this X's applications settings**
 - Copy and paste _Consumer Key_ and _Consumer Secret_ keys into `.env` file
+
+<hr>
+
+<img src="https://upload.wikimedia.org/wikipedia/commons/8/80/Wikipedia-logo-v2.svg" height="75">
+
+**Wikipedia API** uses the public REST API which doesn't require any API keys or authentication. The Wikipedia API provides access to Wikipedia content and metadata.
+
+- **No setup required** - The Wikipedia REST API is completely free and open
+- **API Documentation**: Visit <a href="https://en.wikipedia.org/api/rest_v1/" target="_blank">Wikipedia REST API</a> for full documentation
+- **Rate Limits**: Please be respectful of Wikipedia's servers and don't make excessive requests
+- **Example endpoints used**:
+  - Search: `https://en.wikipedia.org/api/rest_v1/page/search/{query}`
+  - Page summary: `https://en.wikipedia.org/api/rest_v1/page/summary/{title}`
 
 <hr>
 
