@@ -367,3 +367,35 @@ To avoid this, set BASE_URL to the HTTPS endpoint and always access the app thro
 });
 
 module.exports = app;
+
+/**
+ * Security routes (biometric auth, 2FA)
+ */
+const securityController = require('./controllers/security');
+
+// Add these routes after your existing account routes
+app.get('/account/security', passportConfig.isAuthenticated, securityController.getSecuritySettings);
+app.get('/security/2fa/setup', passportConfig.isAuthenticated, securityController.getTwoFactorSetup);
+app.post('/security/2fa/verify', passportConfig.isAuthenticated, securityController.postTwoFactorVerify);
+app.post('/security/2fa/disable', passportConfig.isAuthenticated, securityController.postTwoFactorDisable);
+app.get('/security/webauthn/register-options', passportConfig.isAuthenticated, securityController.getWebAuthnRegistration);
+app.post('/security/webauthn/register', passportConfig.isAuthenticated, securityController.postWebAuthnRegistration);
+app.get('/security/webauthn/auth-options', securityController.getWebAuthnAuthentication);
+app.post('/security/webauthn/login', securityController.postWebAuthnLogin);
+app.post('/security/webauthn/remove', passportConfig.isAuthenticated, securityController.postRemoveWebAuthnCredential);
+app.post('/login/2fa/verify', securityController.postTwoFactorVerify);
+
+// Update the login route to handle biometric login
+app.get('/login/biometric', userController.getLogin);
+
+// Biometric Auth Rate Limiter Config
+const biometricLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // 10 attempts per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply to biometric routes
+app.post('/security/webauthn/login', biometricLimiter);
+app.post('/security/webauthn/register', biometricLimiter);
