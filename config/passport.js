@@ -903,3 +903,77 @@ exports.isAuthorized = async (req, res, next) => {
 
 // Add export for testing the internal function
 exports._saveOAuth2UserTokens = saveOAuth2UserTokens;
+
+const MicrosoftStrategy = require('passport-oauth2').Strategy;
+const User = require('../models/User');
+
+// Add this to your existing passport configuration
+passport.use(new MicrosoftStrategy({
+  clientID: process.env.MICROSOFT_APP_ID,
+  clientSecret: process.env.MICROSOFT_APP_SECRET,
+  callbackURL: `${process.env.BASE_URL}${process.env.MICROSOFT_CALLBACK_URL || '/auth/microsoft/callback'}`,
+  authorizationURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+  tokenURL: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+  scope: ['openid', 'profile', 'email', 'User.Read'],
+  state: true
+}, async (accessToken, refreshToken, params, profile, done) => {
+  try {
+    // Microsoft returns user information in the params as an ID token
+    const idToken = params.id_token;
+    if (!idToken) {
+      return done(new Error('No ID token received from Microsoft'));
+    }
+
+    // Decode the ID token to get user information
+    const payload = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64').toString());
+    
+    const { 
+      sub: id, 
+      email, 
+      name, 
+      given_name: firstName, 
+      family_name: lastName,
+      picture 
+    } = payload;
+
+    // Check if user already exists by Microsoft ID
+    let user = await User.findOne({ microsoft: id });
+    
+    if (user) {
+      return done(null, user);
+    }
+
+    // Check if user exists by email (for account linking)
+    user = await User.findOne({ email: email.toLowerCase() });
+    
+    if (user) {
+      // Link Microsoft account to existing user
+      user.microsoft = id;
+      user.tokens.push({ kind: 'microsoft', accessToken });
+      await user.save();
+      return done(null, user);
+    }
+
+    // Create new user
+    const newUser = new User({
+      email: email.toLowerCase(),
+      profile: {
+        name: name,
+        gender: '',
+        location: '',
+        website: '',
+        picture: picture || ''
+      },
+      microsoft: id,
+      tokens: [{ kind: 'microsoft', accessToken }]
+    });
+
+    await newUser.save();
+    done(null, newUser);
+  } catch (error) {
+    done(error);
+  }
+}));
+
+// Add Microsoft to the list of authorized providers
+const authorizedProviders = ['github', 'facebook', 'twitter', 'linkedin', 'google', 'twitch', 'microsoft', 'discord', 'tumblr', 'steam', 'quickbooks', 'trakt'];

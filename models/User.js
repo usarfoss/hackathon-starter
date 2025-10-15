@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
   {
+    microsoft: String,
     email: { type: String, unique: true, required: true },
     password: String,
 
@@ -44,6 +45,7 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+userSchema.index({ microsoft: 1 });
 
 // Indexes for verification fileds that are queried
 userSchema.index({ passwordResetToken: 1 });
@@ -169,3 +171,64 @@ userSchema.methods.verifyTokenAndIp = function verifyTokenAndIp(token, ip, token
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;
+
+const userSchema = new mongoose.Schema({
+  // ... your existing fields ...
+  
+  // 2FA fields
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: String,
+  twoFactorBackupCodes: [String],
+  
+  // Biometric authentication fields
+  webauthnCredentials: [{
+    credentialID: String,
+    publicKey: String,
+    counter: Number,
+    transports: [String],
+    deviceType: String,
+    name: String,
+    createdAt: { type: Date, default: Date.now }
+  }],
+  
+  // Session management for "logout everywhere"
+  currentSessions: [{
+    sessionId: String,
+    userAgent: String,
+    ipAddress: String,
+    createdAt: { type: Date, default: Date.now },
+    lastActive: { type: Date, default: Date.now }
+  }]
+});
+
+// Add method to generate 2FA backup codes
+userSchema.methods.generateBackupCodes = function() {
+  const codes = [];
+  for (let i = 0; i < 10; i++) {
+    codes.push(require('crypto').randomBytes(5).toString('hex').toUpperCase());
+  }
+  this.twoFactorBackupCodes = codes;
+  return codes;
+};
+
+// Add method to verify 2FA backup code
+userSchema.methods.verifyBackupCode = function(code) {
+  const index = this.twoFactorBackupCodes.indexOf(code.toUpperCase());
+  if (index > -1) {
+    this.twoFactorBackupCodes.splice(index, 1);
+    return true;
+  }
+  return false;
+};
+
+// Add method to add WebAuthn credential
+userSchema.methods.addWebAuthnCredential = function(credential) {
+  this.webauthnCredentials.push(credential);
+};
+
+// Add method to remove WebAuthn credential
+userSchema.methods.removeWebAuthnCredential = function(credentialId) {
+  this.webauthnCredentials = this.webauthnCredentials.filter(
+    cred => cred.credentialID !== credentialId
+  );
+};

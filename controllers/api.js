@@ -1551,3 +1551,56 @@ exports.getPubChem = async (req, res, next) => {
     next(error);
   }
 };
+
+const axios = require('axios');
+
+/**
+ * GET /api/microsoft
+ * Microsoft Graph API example.
+ */
+exports.getMicrosoft = async (req, res, next) => {
+  try {
+    const token = req.user.tokens.find(token => token.kind === 'microsoft');
+    
+    if (!token) {
+      req.flash('errors', { msg: 'You must link your Microsoft account first.' });
+      return res.redirect('/api');
+    }
+
+    // Get user profile from Microsoft Graph
+    const profileResponse = await axios.get('https://graph.microsoft.com/v1.0/me', {
+      headers: {
+        Authorization: `Bearer ${token.accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    // Get user photo if available
+    let photoUrl = null;
+    try {
+      const photoResponse = await axios.get('https://graph.microsoft.com/v1.0/me/photo/$value', {
+        headers: {
+          Authorization: `Bearer ${token.accessToken}`,
+        },
+        responseType: 'arraybuffer'
+      });
+      
+      const photoBase64 = Buffer.from(photoResponse.data, 'binary').toString('base64');
+      photoUrl = `data:${photoResponse.headers['content-type']};base64,${photoBase64}`;
+    } catch (photoError) {
+      console.log('No profile photo available or error fetching photo:', photoError.message);
+    }
+
+    res.render('api/microsoft', {
+      title: 'Microsoft Graph API',
+      profile: profileResponse.data,
+      photoUrl
+    });
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      req.flash('errors', { msg: 'Your Microsoft token has expired. Please link your account again.' });
+      return res.redirect('/api');
+    }
+    next(error);
+  }
+};

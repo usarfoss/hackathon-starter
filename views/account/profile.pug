@@ -156,3 +156,22 @@ block content
         p.mb-1: a.text-danger(href='/account/unlink/x') Unlink your X account
       else
         p.mb-1: a(href='/auth/x') Link your X account
+
+//- In the linked accounts section, add this:
+if user.microsoft
+  .col-md-6.mb-3
+    .card
+      .card-body
+        h6.card-title
+          i.fab.fa-microsoft.text-primary
+          |  Microsoft
+        p.card-text Microsoft account linked
+        a.btn.btn-outline-danger.btn-sm(href='/account/unlink/microsoft') Unlink
+else
+  .col-md-6.mb-3
+    .card
+      .card-body
+        h6.card-title
+          i.fab.fa-microsoft
+          |  Microsoft
+        a.btn.btn-primary.btn-sm(href='/auth/microsoft') Link Microsoft Account

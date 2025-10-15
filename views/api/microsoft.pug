@@ -1,0 +1,60 @@
+extends ../layout
+
+block content
+  .container
+    .row
+      .col-sm-12
+        h1 Microsoft Graph API
+
+    .row
+      .col-md-6
+        .card
+          .card-header
+            h5.card-title User Profile Information
+          .card-body
+            if profile
+              table.table
+                tbody
+                  tr
+                    td Name
+                    td= profile.displayName
+                  tr
+                    td Email
+                    td= profile.mail || profile.userPrincipalName
+                  tr
+                    td Job Title
+                    td= profile.jobTitle || 'Not specified'
+                  tr
+                    td Office Location
+                    td= profile.officeLocation || 'Not specified'
+                  tr
+                    td Mobile Phone
+                    td= profile.mobilePhone || 'Not specified'
+                  tr
+                    td ID
+                    td= profile.id
+            else
+              p.text-danger Failed to load profile information
+
+      .col-md-6
+        if photoUrl
+          .card
+            .card-header
+              h5.card-title Profile Photo
+            .card-body.text-center
+              img(src=photoUrl alt='Profile Photo' style='max-width: 200px; border-radius: 50%;')
+        else
+          .card
+            .card-header
+              h5.card-title Profile Photo
+            .card-body
+              p.text-muted No profile photo available
+
+    .row.mt-4
+      .col-12
+        .card
+          .card-header
+            h5.card-title Raw Data
+          .card-body
+            pre
+              code.json= JSON.stringify(profile, null, 2)
