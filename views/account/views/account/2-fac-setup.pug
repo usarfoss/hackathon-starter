@@ -1,0 +1,28 @@
+extends ../layout
+
+block content
+  .container
+    .row.justify-content-center
+      .col-md-6
+        .card
+          .card-header
+            h5.card-title Setup Two-Factor Authentication
+          .card-body
+            p Scan the QR code with your authenticator app (Google Authenticator, Authy, etc.)
+
+            .text-center
+              img(src=qrCodeUrl alt='QR Code' style='max-width: 200px;')
+            
+            .form-group
+              label Manual setup code:
+              input.form-control(type='text' value=secret readonly)
+              small.form-text.text-muted If you can't scan the QR code, enter this code manually.
+
+            hr
+
+            form(method='POST' action='/security/2fa/verify')
+              .form-group
+                label(for='token') Enter verification code:
+                input.form-control(type='text' name='token' placeholder='000000' required)
+              button.btn.btn-primary(type='submit') Verify and Enable
+              a.btn.btn-link(href='/account') Cancel

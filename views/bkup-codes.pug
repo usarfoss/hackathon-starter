@@ -1,0 +1,23 @@
+extends ../layout
+
+block content
+  .container
+    .row.justify-content-center
+      .col-md-8
+        .card
+          .card-header
+            h5.card-title Backup Codes
+          .card-body
+            .alert.alert-warning
+              h6 Important!
+              p Save these backup codes in a secure place. Each code can be used once if you lose access to your authenticator app.
+
+            .text-center
+              each code in backupCodes
+                .h5= code
+                br
+
+            p.text-muted These codes are one-time use and will be shown only once.
+
+            .text-center
+              a.btn.btn-primary(href='/account') Continue to Account

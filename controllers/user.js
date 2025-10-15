@@ -706,3 +706,104 @@ exports.postLogoutEverywhere = async (req, res, next) => {
     return next(err);
   }
 };
+
+const speakeasy = require('speakeasy');
+
+// Update the postLogin method to handle 2FA
+exports.postLogin = async (req, res, next) => {
+  try {
+    const { email, password, token } = req.body;
+    
+    // Find user and validate password (your existing logic)
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user || !(await user.comparePassword(password))) {
+      req.flash('errors', { msg: 'Invalid email or password.' });
+      return res.redirect('/login');
+    }
+
+    // Check if 2FA is enabled
+    if (user.twoFactorEnabled) {
+      if (!token) {
+        // Store user ID in session and show 2FA prompt
+        req.session.twoFactorUserId = user._id.toString();
+        return res.render('account/twofactor-prompt', {
+          title: 'Two-Factor Authentication',
+          email: user.email
+        });
+      }
+
+      // Verify 2FA token
+      const verified = speakeasy.totp.verify({
+        secret: user.twoFactorSecret,
+        encoding: 'base32',
+        token,
+        window: 1
+      });
+
+      // Check backup codes if TOTP fails
+      if (!verified && !user.verifyBackupCode(token)) {
+        req.flash('errors', { msg: 'Invalid two-factor authentication code.' });
+        return res.render('account/twofactor-prompt', {
+          title: 'Two-Factor Authentication',
+          email: user.email
+        });
+      }
+
+      await user.save(); // Save if backup code was used
+    }
+
+    // Continue with normal login
+    req.logIn(user, (err) => {
+      if (err) { return next(err); }
+      req.session.twoFactorUserId = null;
+      req.flash('success', { msg: 'Success! You are logged in.' });
+      res.redirect(req.session.returnTo || '/');
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Add 2FA verification endpoint
+exports.postTwoFactorVerify = async (req, res, next) => {
+  try {
+    const { token } = req.body;
+    
+    if (!req.session.twoFactorUserId) {
+      req.flash('errors', { msg: 'Two-factor authentication session expired.' });
+      return res.redirect('/login');
+    }
+
+    const user = await User.findById(req.session.twoFactorUserId);
+    if (!user) {
+      req.flash('errors', { msg: 'User not found.' });
+      return res.redirect('/login');
+    }
+
+    const verified = speakeasy.totp.verify({
+      secret: user.twoFactorSecret,
+      encoding: 'base32',
+      token,
+      window: 1
+    });
+
+    if (!verified && !user.verifyBackupCode(token)) {
+      req.flash('errors', { msg: 'Invalid two-factor authentication code.' });
+      return res.render('account/twofactor-prompt', {
+        title: 'Two-Factor Authentication',
+        email: user.email
+      });
+    }
+
+    await user.save(); // Save if backup code was used
+
+    req.logIn(user, (err) => {
+      if (err) { return next(err); }
+      req.session.twoFactorUserId = null;
+      req.flash('success', { msg: 'Success! You are logged in.' });
+      res.redirect(req.session.returnTo || '/');
+    });
+  } catch (error) {
+    next(error);
+  }
+};
