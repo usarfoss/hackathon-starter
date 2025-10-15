@@ -1431,6 +1431,39 @@ npm test           # or "npm run test" for unit tests - core functions
 npm run test:integration
 npm run test:e2e
 npm run test:e2e-nokey
+### E2E: Authenticated flow for GitHub page
+
+Some E2E tests require an authenticated session and a persistent MongoDB instance. For the GitHub page authenticated sections, use the helper to capture a session and set it as an environment variable.
+
+1) Ensure the app is running with a persistent MongoDB (not the in-memory test server). For example:
+
+```bash
+export MONGODB_URI="<your persistent mongodb uri>"
+export BASE_URL="http://127.0.0.1:8080"
+node app.js
+```
+
+2) Capture a session cookie for a user that has GitHub linked:
+
+```bash
+node test/helpers/playwright-auth-setup.js
+```
+
+Follow the instructions in the terminal to set the `HS_SESSION` environment variable.
+
+3) Run the authenticated E2E test (against the already running app):
+
+```bash
+export HS_SESSION="<printed cookie value>"
+E2E_PERSISTENT_DB=1 npx playwright test --config=test/playwright.config.js test/e2e/github-authenticated.e2e.test.js
+```
+
+Notes:
+- This works for both user types:
+  - A local account that later linked GitHub.
+  - An account created via GitHub OAuth without a local password.
+- If necessary, delete your test accounts from the app under `Account -> Delete Account`, then recreate and relink.
+
 ### Integration Tests with Nock
 
 Integration tests run the Express app and stub outbound HTTP calls so the tests do not require internet or real API keys.

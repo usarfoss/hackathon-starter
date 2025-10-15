@@ -39,10 +39,14 @@ module.exports = defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'node ./helpers/start-with-memory-db.js',
-    url: process.env.BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    env: { ...process.env, ...TEST_ENV_OVERRIDES },
-  },
+  // If E2E_PERSISTENT_DB=1 is set, assume the app is already running on a
+  // persistent MongoDB and do not auto-start the memory DB server.
+  webServer: process.env.E2E_PERSISTENT_DB
+    ? undefined
+    : {
+        command: 'node ./helpers/start-with-memory-db.js',
+        url: process.env.BASE_URL,
+        reuseExistingServer: !process.env.CI,
+        env: { ...process.env, ...TEST_ENV_OVERRIDES },
+      },
 });
