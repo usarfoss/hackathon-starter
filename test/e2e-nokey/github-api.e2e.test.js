@@ -33,7 +33,7 @@ test.describe('GitHub API Integration', () => {
     }
 
     // Common elements on the page
-    await expect(page.locator('.btn-group a[href*="developer.github.com"]')).toHaveCount(2);
+    await expect(page.locator('.btn-group a[href*="docs.github.com"]')).toHaveCount(2);
     await expect(page.locator('text=/Getting Started/i')).toBeVisible();
     await expect(page.locator('text=/Documentation/i')).toBeVisible();
   });
