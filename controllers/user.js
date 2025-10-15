@@ -393,6 +393,25 @@ exports.getOauthUnlink = async (req, res, next) => {
       return res.redirect('/account');
     }
     user.tokens = tokensWithoutProviderToUnlink;
+
+    // Remove profile picture associated with the unlinked provider
+    const pictureToRemove = user.profilePictures.find((pic) => pic.provider === provider.toLowerCase());
+    if (pictureToRemove) {
+      user.profilePictures = user.profilePictures.filter((pic) => pic.provider !== provider.toLowerCase());
+
+      // If the removed picture was the currently selected one, switch to a different picture
+      if (user.selectedProfilePicture === pictureToRemove.url || user.profile.picture === pictureToRemove.url) {
+        // Try to use the first available picture from the array, otherwise fall back to gravatar
+        if (user.profilePictures.length > 0) {
+          user.selectedProfilePicture = user.profilePictures[0].url;
+          user.profile.picture = user.profilePictures[0].url;
+        } else {
+          user.selectedProfilePicture = user.gravatar();
+          user.profile.picture = user.gravatar();
+        }
+      }
+    }
+
     await user.save();
     req.flash('info', {
       msg: `${provider.charAt(0).toUpperCase() + provider.slice(1).toLowerCase()} account has been unlinked.`,
@@ -704,5 +723,41 @@ exports.postLogoutEverywhere = async (req, res, next) => {
     });
   } catch (err) {
     return next(err);
+  }
+};
+
+/**
+ * POST /account/picture
+ * Change profile picture
+ */
+exports.postChangeProfilePicture = async (req, res, next) => {
+  try {
+    const { pictureUrl } = req.body;
+
+    if (!pictureUrl) {
+      req.flash('errors', { msg: 'Please select a profile picture.' });
+      return res.redirect('/account');
+    }
+
+    const user = await User.findById(req.user.id);
+
+    // Validate that the picture URL is either in profilePictures array or is gravatar
+    const isGravatar = pictureUrl === user.gravatar();
+    const isInArray = user.profilePictures.some((pic) => pic.url === pictureUrl);
+
+    if (!isGravatar && !isInArray) {
+      req.flash('errors', { msg: 'Invalid profile picture selected.' });
+      return res.redirect('/account');
+    }
+
+    // Update the selected profile picture
+    user.selectedProfilePicture = pictureUrl;
+    user.profile.picture = pictureUrl;
+    await user.save();
+
+    req.flash('success', { msg: 'Profile picture has been updated.' });
+    res.redirect('/account');
+  } catch (err) {
+    next(err);
   }
 };

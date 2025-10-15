@@ -200,6 +200,7 @@ app.post('/account/profile', passportConfig.isAuthenticated, userController.post
 app.post('/account/password', passportConfig.isAuthenticated, userController.postUpdatePassword);
 app.post('/account/delete', passportConfig.isAuthenticated, userController.postDeleteAccount);
 app.post('/account/logout-everywhere', passportConfig.isAuthenticated, userController.postLogoutEverywhere);
+app.post('/account/picture', passportConfig.isAuthenticated, userController.postChangeProfilePicture);
 app.get('/account/unlink/:provider', passportConfig.isAuthenticated, userController.getOauthUnlink);
 
 /**
@@ -233,6 +234,7 @@ app.get('/api/google/sheets', passportConfig.isAuthenticated, passportConfig.isA
 app.get('/api/quickbooks', passportConfig.isAuthenticated, passportConfig.isAuthorized, apiController.getQuickbooks);
 app.get('/api/trakt', apiController.getTrakt);
 app.get('/api/pubchem', apiController.getPubChem);
+app.get('/api/wikipedia', apiController.getWikipedia);
 
 /**
  * AI Integrations and Boilerplate example routes.
