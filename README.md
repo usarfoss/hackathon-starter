@@ -1360,25 +1360,23 @@ User.aggregate({ $group: { _id: null, total: { $sum: '$votes' } } }, (err, votes
 
 ## Docker
 
-You will need to install docker and docker-compose on your system. If you are using WSL, you will need to install Docker Desktop on Windows and docker-compose on WSL.
+-You will need to install Docker and Docker Compose on your system. If you are using WSL, -you will need to install Docker Desktop on Windows and docker-compose on WSL.
 
 - [Docker installation](https://docs.docker.com/engine/installation/)
 
-After installing docker, start the application with the following commands :
+Running Hackathon Starter in Docker
 
-```
-# To build the project while suppressing most of the build messages
-docker-compose build web
+Prerequisites
+- Your own API credentials for at least one login provider (e.g., GitHub, Facebook)
+- ngrok or Cloudflare tunnel for HTTPS (required for OAuth logins)
 
-# To build the project without suppressing the build messages or using cached data
-docker-compose build --no-cache --progress=plain web
+Steps
 
-# To start the application (or to restart after making changes to the source code)
-docker-compose up web
+1. **Clone the repository**  
+```bash
+git clone https://github.com/<your-repo>/hackathon-starter.git
+cd hackathon-starter
 
-```
-
-To view the app, find your docker IP address + port 8080 ( this will typically be `http://localhost:8080/` ). To use a port other than 8080, you would need to modify the port in app.js, Dockerfile, and docker-compose.yml.
 
 ## Deployment
 
