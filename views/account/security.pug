@@ -1,0 +1,107 @@
+extends ../layout
+
+block content
+  .container
+    .row
+      .col-sm-12
+        h1 Security Settings
+
+        if messages.errors
+          .alert.alert-danger
+            for error in messages.errors
+              div= error.msg
+
+        if messages.success
+          .alert.alert-success
+            for success in messages.success
+              div= success.msg
+
+    .row
+      .col-md-6
+        .card
+          .card-header
+            h5.card-title Two-Factor Authentication
+          .card-body
+            if user.twoFactorEnabled
+              p.text-success
+                i.fas.fa-check-circle
+                |  Two-factor authentication is enabled
+              form(method='POST' action='/security/2fa/disable')
+                .form-group
+                  label(for='token') Enter verification code to disable:
+                  input.form-control(type='text' name='token' placeholder='000000' required)
+                button.btn.btn-warning(type='submit') Disable 2FA
+            else
+              p Two-factor authentication adds an extra layer of security to your account.
+              a.btn.btn-primary(href='/security/2fa/setup') Enable 2FA
+
+      .col-md-6
+        .card
+          .card-header
+            h5.card-title Biometric Authentication
+          .card-body
+            p Use Windows Hello, Touch ID, Face ID, or security keys to log in.
+            
+            if webauthnCredentials.length > 0
+              h6 Registered Devices:
+              ul.list-group
+                for credential in webauthnCredentials
+                  li.list-group-item.d-flex.justify-content-between.align-items-center
+                    div
+                      strong= credential.name
+                      br
+                      small.text-muted= credential.deviceType
+                    form(method='POST' action='/security/webauthn/remove')
+                      input(type='hidden' name='credentialId' value=credential.credentialID)
+                      button.btn.btn-sm.btn-outline-danger(type='submit') Remove
+
+            .mt-3
+              button.btn.btn-primary(type='button' onclick='registerBiometric()') Register New Biometric Device
+
+    .row.mt-4
+      .col-12
+        .card
+          .card-header
+            h5.card-title Active Sessions
+          .card-body
+            p View and manage your active login sessions.
+            a.btn.btn-info(href='/account/sessions') Manage Sessions
+
+  script.
+    async function registerBiometric() {
+      try {
+        // Get registration options
+        const optionsResponse = await fetch('/security/webauthn/register-options');
+        const options = await optionsResponse.json();
+
+        // Get device name from user
+        const deviceName = prompt('Enter a name for this device:', 'My Security Key');
+
+        // Create credential
+        const credential = await navigator.credentials.create({
+          publicKey: options
+        });
+
+        // Send credential to server
+        const verificationResponse = await fetch('/security/webauthn/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            attestationResponse: credential,
+            deviceName: deviceName
+          })
+        });
+
+        const result = await verificationResponse.json();
+
+        if (result.success) {
+          alert('Biometric device registered successfully!');
+          location.reload();
+        } else {
+          alert('Registration failed: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Biometric registration error:', error);
+        alert('Registration failed. Please try again.');
+      }
+    }
