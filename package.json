@@ -20,6 +20,7 @@
     "scss": "sass --no-source-map --silence-deprecation=import --quiet-deps --load-path=./ --update ./public/css:./public/css",
     "start": "npm run scss && node app.js",
     "test": "c8 --temp-directory tmp/coverage mocha --timeout=60000 --exit",
+    "test:integration": "c8 --temp-directory tmp/coverage mocha --timeout=60000 --exit \"test/integration/**/*.test.js\"",
     "test:e2e": "playwright test --config=test/playwright.config.js test/e2e/*.e2e.test.js",
     "test:e2e-nokey": "playwright test --config=test/playwright.config.js test/e2e-nokey/*.e2e.test.js",
     "pretest:e2e": "npx playwright install chromium",
@@ -100,6 +101,7 @@
     "mongodb-memory-server": "^10.2.2",
     "prettier": "^3.6.2",
     "sinon": "^21.0.0",
+    "nock": "^13.5.6",
     "supertest": "^7.1.4"
   },
   "overrides": {

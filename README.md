@@ -1414,9 +1414,10 @@ If you are starting with this boilerplate to build an application for prod deplo
 
 ## Testing
 
-Hackathon Starter includes both unit tests and end-to-end (E2E) tests.
+Hackathon Starter includes unit tests, integration tests, and end-to-end (E2E) tests.
 
 - **Unit tests** focus on core functionality, such as user account management.
+- **Integration tests** validate backend logic in isolation by mocking external services with [Nock](https://github.com/nock/nock). These live under `test/integration/` and run without network access.
 - **E2E tests** use [Playwright](https://playwright.dev/) to run the application in a headless Chrome browser, making live API calls and verifying rendered views. These tests are located in `test/e2e/` and `test/e2e-nokey/`. For running nokey tests, you don't need to obtain any API keys.
 
 The provided E2E tests cover the example API integrations included in the starter project. You can use these as **examples or templates** when creating your own test files, adapting them to match your project's specific views and workflows.
@@ -1427,8 +1428,76 @@ You can run the tests using:
 
 ```bash
 npm test           # or "npm run test" for unit tests - core functions
+npm run test:integration
 npm run test:e2e
 npm run test:e2e-nokey
+### E2E: Authenticated flow for GitHub page
+
+Some E2E tests require an authenticated session and a persistent MongoDB instance. For the GitHub page authenticated sections, use the helper to capture a session and set it as an environment variable.
+
+1) Ensure the app is running with a persistent MongoDB (not the in-memory test server). For example:
+
+```bash
+export MONGODB_URI="<your persistent mongodb uri>"
+export BASE_URL="http://127.0.0.1:8080"
+node app.js
+```
+
+2) Capture a session cookie for a user that has GitHub linked:
+
+```bash
+node test/helpers/playwright-auth-setup.js
+```
+
+Follow the instructions in the terminal to set the `HS_SESSION` environment variable.
+
+3) Run the authenticated E2E test (against the already running app):
+
+```bash
+export HS_SESSION="<printed cookie value>"
+E2E_PERSISTENT_DB=1 npx playwright test --config=test/playwright.config.js test/e2e/github-authenticated.e2e.test.js
+```
+
+Notes:
+- This works for both user types:
+  - A local account that later linked GitHub.
+  - An account created via GitHub OAuth without a local password.
+- If necessary, delete your test accounts from the app under `Account -> Delete Account`, then recreate and relink.
+
+### Integration Tests with Nock
+
+Integration tests run the Express app and stub outbound HTTP calls so the tests do not require internet or real API keys.
+
+- Example file: `test/integration/foursquare.nock.test.js` stubs Foursquare API endpoints used by `controllers/api.js#getFoursquare` and asserts that the rendered response includes expected values from the mocked payloads.
+- Network is disabled during the test run, permitting only localhost using `nock.disableNetConnect()` and `nock.enableNetConnect('localhost')`.
+
+How to add a new integration test using Nock:
+
+1. Create a new file in `test/integration/` (e.g., `github.nock.test.js`).
+2. In `before` hook:
+   - Disable external network: `nock.disableNetConnect(); nock.enableNetConnect('localhost');`
+   - Start `mongodb-memory-server` and set `process.env.MONGODB_URI`.
+   - Set any needed env vars for the controller under test.
+   - Require the app: `app = require('../../app');`.
+3. Define Nock interceptors for the exact external endpoints your controller calls, e.g.:
+
+```js
+nock('https://api.example.com')
+  .get('/v1/resource')
+  .query(true)
+  .reply(200, { items: [] });
+```
+
+4. Exercise your route with Supertest, assert on the response status and key output strings.
+5. Verify your interceptors were consumed with `scope.isDone()`.
+6. In `after` hook: `nock.cleanAll(); nock.enableNetConnect();` and stop the memory MongoDB.
+
+Run only integration tests:
+
+```bash
+npm run test:integration
+```
+
 ```
 
 ## Changelog
