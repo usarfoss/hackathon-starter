@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
   {
+    microsoft: String,
     email: { type: String, unique: true, required: true },
     password: String,
 
@@ -44,6 +45,7 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+userSchema.index({ microsoft: 1 });
 
 // Indexes for verification fileds that are queried
 userSchema.index({ passwordResetToken: 1 });

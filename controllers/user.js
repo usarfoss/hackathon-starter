@@ -807,3 +807,29 @@ exports.postTwoFactorVerify = async (req, res, next) => {
     next(error);
   }
 };
+
+exports.getOauthUnlink = async (req, res) => {
+  const { provider } = req.params;
+  const validProviders = ['github', 'facebook', 'twitter', 'linkedin', 'google', 'microsoft', 'twitch', 'discord'];
+  
+  if (!validProviders.includes(provider)) {
+    req.flash('errors', { msg: `Invalid OAuth provider: ${provider}` });
+    return res.redirect('/account');
+  }
+
+  try {
+    const user = await User.findById(req.user.id);
+    user[provider] = undefined;
+    
+    // Remove Microsoft tokens
+    user.tokens = user.tokens.filter(token => token.kind !== provider);
+    
+    await user.save();
+    req.flash('success', { msg: `${provider.charAt(0).toUpperCase() + provider.slice(1)} account has been unlinked.` });
+  } catch (error) {
+    console.error('OAuth unlinking error:', error);
+    req.flash('errors', { msg: `Error unlinking ${provider} account.` });
+  }
+  
+  res.redirect('/account');
+};

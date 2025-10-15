@@ -201,7 +201,6 @@ app.post('/account/password', passportConfig.isAuthenticated, userController.pos
 app.post('/account/delete', passportConfig.isAuthenticated, userController.postDeleteAccount);
 app.post('/account/logout-everywhere', passportConfig.isAuthenticated, userController.postLogoutEverywhere);
 app.get('/account/unlink/:provider', passportConfig.isAuthenticated, userController.getOauthUnlink);
-
 /**
  * API examples routes.
  */
@@ -399,3 +398,16 @@ const biometricLimiter = rateLimit({
 // Apply to biometric routes
 app.post('/security/webauthn/login', biometricLimiter);
 app.post('/security/webauthn/register', biometricLimiter);
+
+/**
+ * Microsoft OAuth routes
+ */
+app.get('/auth/microsoft', passport.authenticate('microsoft'));
+app.get('/auth/microsoft/callback', passport.authenticate('microsoft', { failureRedirect: '/auth/failure' }), (req, res) => {
+  res.redirect(req.session.returnTo || '/');
+});
+
+/**
+ * API examples routes - Add Microsoft to the list
+ */
+app.get('/api/microsoft', passportConfig.isAuthenticated, passportConfig.isAuthorized, apiController.getMicrosoft);

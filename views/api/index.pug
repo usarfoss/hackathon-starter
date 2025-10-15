@@ -137,3 +137,14 @@ block content
           .card-body
             img(src='https://i.imgur.com/J9bd6qK.png', height=40, style='padding: 0px 10px 0px 0px')
             | PubChem
+
+//- Add this card to your existing API examples grid
+.col-md-4
+  .card
+    .card-body
+      h5.card-title Microsoft Graph
+      p.card-text Access Microsoft Graph API to get user profile information, photos, and more.
+      if user && user.microsoft
+        a.btn.btn-success(href='/api/microsoft') Microsoft Graph API
+      else
+        a.btn.btn-primary(href='/auth/microsoft') Link Microsoft Account
