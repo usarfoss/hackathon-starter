@@ -145,6 +145,21 @@ async function saveOAuth2UserTokens(req, accessToken, refreshToken, accessTokenE
 }
 
 /**
+ * Helper function to add profile picture to user's profilePictures array
+ * and set it as the current picture if appropriate
+ */
+function addProfilePicture(user, provider, pictureUrl) {
+  if (!pictureUrl) return;
+
+  user.addProfilePicture(provider, pictureUrl);
+
+  // Keep the old profile.picture in sync for backwards compatibility
+  if (!user.profile.picture) {
+    user.profile.picture = pictureUrl;
+  }
+}
+
+/**
  * Sign in with Facebook.
  */
 passport.use(
@@ -175,7 +190,9 @@ passport.use(
           user.facebook = profile.id;
           user.profile.name = user.profile.name || `${profile.name.givenName} ${profile.name.familyName}`;
           user.profile.gender = user.profile.gender || profile._json.gender;
-          user.profile.picture = user.profile.picture || `https://graph.facebook.com/${profile.id}/picture?type=large`;
+          const facebookPicture = `https://graph.facebook.com/${profile.id}/picture?type=large`;
+          addProfilePicture(user, 'facebook', facebookPicture);
+          if (!user.profile.picture) user.profile.picture = facebookPicture;
           await user.save();
           req.flash('info', { msg: 'Facebook account has been linked.' });
           return done(null, user);
@@ -204,7 +221,9 @@ passport.use(
         await saveOAuth2UserTokens(req, accessToken, null, params.expires_in, null, 'facebook');
         user.profile.name = `${profile.name.givenName} ${profile.name.familyName}`;
         user.profile.gender = profile._json.gender;
-        user.profile.picture = `https://graph.facebook.com/${profile.id}/picture?type=large`;
+        const facebookPicture = `https://graph.facebook.com/${profile.id}/picture?type=large`;
+        addProfilePicture(user, 'facebook', facebookPicture);
+        user.profile.picture = facebookPicture;
         user.profile.location = profile._json.location ? profile._json.location.name : '';
         await user.save();
         return done(null, user);
